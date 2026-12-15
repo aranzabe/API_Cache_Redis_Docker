@@ -67,7 +67,7 @@ redis-cli ping
 
 ### 2.3 Instalación en Node.js
 
-Usando el cliente oficial `@redis/client`:
+Usando el cliente oficial `@redis/client` (ya incluido en este proyecto):
 
 ```bash
 npm install @redis/client

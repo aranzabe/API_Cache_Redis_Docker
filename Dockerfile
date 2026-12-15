@@ -1,23 +1,17 @@
-# Usa Node 20 como base
-FROM node:20-alpine
+FROM node:24-alpine
 
-# Directorio de trabajo
+ENV NODE_ENV=production
+
 WORKDIR /usr/src/app
 
-# Copia package.json y package-lock.json
 COPY package*.json ./
 
-# Instala dependencias
-RUN npm install
+RUN npm ci --omit=dev && npm cache clean --force
 
-# Copia todo el proyecto
-COPY . .
+COPY --chown=node:node . .
 
-# Expone el puerto de la app
+USER node
+
 EXPOSE 9090
 
-# Variable de entorno para producción (opcional)
-# ENV NODE_ENV=production
-
-# Comando para iniciar la app
 CMD ["node", "app/app.js"]

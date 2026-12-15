@@ -1,35 +1,57 @@
 services:
   mongo:
-    image: mongo:7.0
+    image: mongo:8.0
     container_name: mongo_db
-    restart: always
+    restart: unless-stopped
     ports:
       - "27018:27017"
     environment:
       MONGO_INITDB_DATABASE: ejemplo
     volumes:
       - mongo_data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
 
   redis:
-    image: redis:7-alpine
+    image: redis:8-alpine
     container_name: redis_cache
-    restart: always
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes"]
     ports:
-      - "6379:6379"
+      - "6380:6379"
     volumes:
       - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
 
   app:
-    build: .
+    build:
+      context: .
+      dockerfile: Dockerfile
     container_name: node_app
-    restart: always
+    restart: unless-stopped
+    init: true
     ports:
       - "9090:9090"
     env_file:
       - .env
+    environment:
+      # Dentro de Docker se usan los nombres de servicio y puertos internos
+      DB_URL: "mongodb://mongo:27017/"
+      REDIS_HOST: "redis"
+      REDIS_PORT: "6379"
     depends_on:
-      - mongo
-      - redis
+      mongo:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
 
 volumes:
   mongo_data:

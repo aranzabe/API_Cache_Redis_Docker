@@ -86,15 +86,20 @@ const controlador = {
     },
 
 
-    usuariosPut : async (req, res) => {
+    usuariosPut : async (req, res, redisClient) => {
         const { nombre, edad, tfno } = req.body;
 
         try {
-            //const usuarioActualizado = await UserModel.updateOne({id : req.params.id}, { nombre, edad, tfno });
-            const usuarioActualizado = await UserModel.findOneAndUpdate({id : req.params.id}, req.body, { new: true }); //{ new: true }   <-- Devuelve el documento actualizado
-            if (usuarioActualizado) {
-                console.log('Usuario actualizado correctamente!');
-                res.status(200).json(usuarioActualizado);
+            const usuarioActualizado = await UserModel.updateOne({id : req.params.id}, { nombre, edad, tfno });
+            if (usuarioActualizado.matchedCount > 0) {
+                console.log('🔵 Usuario actualizado correctamente!');
+
+                // Limpiar caché para que el próximo GET tire de BD.
+                if (redisClient) {
+                    await redisClient.del("usuarios");
+                    await redisClient.del(`usuario:${req.params.id}`);
+                }
+                res.status(202).json(usuarioActualizado);
             } else {
                 console.log('Usuario no encontrado!');
                 res.status(404).json({ 'msg': 'Usuario no encontrado' });
@@ -106,13 +111,19 @@ const controlador = {
     },
 
     
-    usuariosDelete : async (req, res) => {
+    usuariosDelete : async (req, res, redisClient) => {
 
         try {
             const usuarioEliminado = await UserModel.deleteOne({id:req.params.id});
             if (usuarioEliminado.deletedCount > 0) {
-                console.log('Usuario eliminado correctamente!');
-                res.status(200).json(usuarioEliminado);
+                 console.log('🔵 Usuario eliminado correctamente!');
+
+                // Limpiar caché para que el próximo GET tire de BD.
+                if (redisClient) {
+                    await redisClient.del("usuarios");
+                    await redisClient.del(`usuario:${req.params.id}`);
+                }
+                res.status(202).json(usuarioEliminado);
             } else {
                 console.log('Usuario no encontrado!');
                 res.status(404).json({ 'msg': 'Usuario no encontrado' });
